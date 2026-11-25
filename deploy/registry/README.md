@@ -36,6 +36,21 @@ Docker network:
   repository, tag and manifest digest. It re-checks every app every ten
   minutes, a registration at once, and discovers and lists artifacts hourly.
 
+## The index from the Prism registry
+
+Set `INDEX_UPSTREAM` (see `.env.example`), and the gateway serves `/index/`
+from [UOR-Foundation/prism-registry](https://github.com/UOR-Foundation/prism-registry).
+That registry finds every app made with `npx prism-code@latest init` on GitHub
+(nothing to add to the app), rebuilds it from source, verifies it, replays
+every example, and addresses it by BLAKE3. Every reader of
+`registry.uor.foundation/index/current.json` then sees every app, with no
+change of its own: the address bar and search of every app's frame, Foundry,
+Holo Search and the Prism App Store.
+
+Each snapshot is kept only when its bytes have the SHA-256 its name says, and
+the pointer is served only once its snapshot is held. If the upstream cannot be
+read, the indexer's own index is served as before.
+
 ## Run it
 
 On the VPS, beside the hub, with the host's Caddy terminating TLS:

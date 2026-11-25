@@ -18,10 +18,16 @@
 //   - Every downstream client reads the index the indexer keeps:
 //       GET /index/current.json     the pointer, never cached
 //       GET /index/<sha256>.json    a snapshot, immutable
+//     With INDEX_UPSTREAM set (the Prism registry, UOR-Foundation/prism-registry,
+//     which finds every app made with `npx prism-code@latest init`, rebuilds it
+//     from source and verifies it), both come from there instead: each snapshot
+//     is kept only when its bytes have the SHA-256 its name says, and the
+//     pointer is served only once the snapshot it names is held. If the
+//     upstream cannot be read, the indexer's own files are served as before.
 // kappa's other endpoints stay inside. No dependencies: node:http,
 // node:crypto and fetch.
-import { createPublicKey, verify as verifySignature } from "node:crypto";
-import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { dirname, join } from "node:path";
 
@@ -36,6 +42,40 @@ const PREFIX = env("GATEWAY_PREFIX", "prism");
 const LOG = env("GATEWAY_LOG", "./data/registrations.jsonl");
 const INDEX = env("INDEX_DIR", join(dirname(LOG), "index"));
 const MAX_BODY = 64 * 1024;
+const INDEX_UPSTREAM = env("INDEX_UPSTREAM", "");
+const INDEX_MAX = 16 * 1024 * 1024;
+
+// -- The index, from upstream --------------------------------------------------
+// A snapshot is immutable and named by its SHA-256, so once checked it is kept
+// on disk and never fetched again. The pointer is fetched fresh each time and
+// is served only when the snapshot it names has been fetched and checked.
+async function upstreamSnapshot(sha256) {
+  const kept = join(INDEX, "upstream", `${sha256}.json`);
+  const held = await readFile(kept).catch(() => null);
+  if (held) return held;
+  const response = await fetch(new URL(`${sha256}.json`, INDEX_UPSTREAM), { signal: AbortSignal.timeout(20e3) });
+  if (!response.ok) return null;
+  const bytes = Buffer.from(await response.arrayBuffer());
+  if (bytes.length > INDEX_MAX || createHash("sha256").update(bytes).digest("hex") !== sha256) return null;
+  await mkdir(dirname(kept), { recursive: true });
+  await writeFile(kept, bytes);
+  return bytes;
+}
+async function upstreamIndex(file) {
+  if (!INDEX_UPSTREAM) return null;
+  try {
+    if (file !== "current") return await upstreamSnapshot(file);
+    const response = await fetch(new URL("current.json", INDEX_UPSTREAM), { cache: "no-store", signal: AbortSignal.timeout(10e3) });
+    if (!response.ok) return null;
+    const bytes = Buffer.from(await response.arrayBuffer());
+    const pointer = JSON.parse(bytes.toString("utf8"));
+    if (!/^[0-9a-f]{64}$/.test(pointer?.sha256 ?? "") || !(await upstreamSnapshot(pointer.sha256))) return null;
+    return bytes;
+  } catch (error) {
+    console.error(`index upstream ${file}: ${error.message}`);
+    return null;
+  }
+}
 
 // -- OIDC ----------------------------------------------------------------------
 const fromB64url = (text) => Buffer.from(text, "base64url");
@@ -171,7 +211,7 @@ async function handle(req, res) {
 
   const indexFile = url.pathname.match(/^\/index\/(current|[0-9a-f]{64})\.json$/)?.[1];
   if (indexFile && ["GET", "HEAD"].includes(req.method)) {
-    const bytes = await readFile(join(INDEX, `${indexFile}.json`)).catch(() => null);
+    const bytes = (await upstreamIndex(indexFile)) ?? (await readFile(join(INDEX, `${indexFile}.json`)).catch(() => null));
     if (!bytes) return refuse(res, 404, "NOT_FOUND", "no such index file");
     res.writeHead(200, {
       "content-type": "application/json",

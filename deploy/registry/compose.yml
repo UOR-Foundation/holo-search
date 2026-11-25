@@ -20,6 +20,7 @@ services:
       KAPPA_URL: ${KAPPA_URL:-http://hub-kappa:5000}
       GATEWAY_LOG: /data/registrations.jsonl
       OIDC_AUDIENCE: prism-registry
+      INDEX_UPSTREAM: ${INDEX_UPSTREAM:-}
     volumes:
       - ./data:/data
     networks: [edge]
