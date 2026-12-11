@@ -1,6 +1,6 @@
-![holo-search: illustrative local UOR Foundation PNG, not approved project artwork](assets/readme-banner-PLACEHOLDER.png)
+![Holo Search: Discover Prism applications](assets/readme-banner.webp)
 
-*Illustrative Foundation placeholder pending brand review.*
+[PNG banner fallback](assets/readme-banner.png)
 
 # Holo Search
 
@@ -27,6 +27,13 @@ The whole page is one file, [`index.html`](index.html): it runs from this
 site, from disk, offline, or as a message attachment.
 
 ## Try
+
+Open the [hosted prototype](https://uor-foundation.github.io/holo-search/),
+then paste a known address below. The intended outcome is an address and
+acceptance-vector verdict before the application opens. The deliberately
+tampered Calculator is a negative example, not a successful launch.
+These are recorded demonstration addresses; their current availability and
+browser outcomes have not been independently replayed for this README change.
 
 | App | Address |
 |---|---|
@@ -95,9 +102,14 @@ fails until the page is rebuilt without it.
 
 ## Status
 
-A working prototype. Lean proofs are verified
-locally; no proof attestation is published yet, so the page says so. This
-repository was created from the UOR project template, which is not yet bound
-to a PrismPM SDK release, so its `just vv` gate cannot run yet.
+A working prototype. The model and local proof results described above are
+recorded evidence; current public attestation and live browser behavior need
+separate verification. The repository now selects an immutable PrismPM 0.3.0
+development SDK candidate in [`prismpm.lock`](prismpm.lock), with the template
+policy binding in [`template.lock`](template.lock). Its acceptance entrypoint
+is `just vv` inside that SDK, as defined in [`Justfile`](Justfile) and
+[VERIFICATION.md](VERIFICATION.md). Passing the repository gate does not by
+itself establish production release, live browser acceptance, or proof of
+all application behavior.
 
 Licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE).
