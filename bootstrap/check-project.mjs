@@ -27,13 +27,21 @@ export function verifyRegeneration(root) {
       }
     };
     copy(root, stage);
-    const run = spawnSync('just', ['model-write'], {
+    // Retain the previous SDK process boundary: only toolchain/cache paths,
+    // fixed locale, two Lean threads, bounded runtime and child output.
+    const env = { LC_ALL: 'C', LANG: 'C', LEAN_NUM_THREADS: '2' };
+    for (const key of ['PATH', 'ELAN_HOME', 'ELAN_TOOLCHAIN', 'RUSTUP_HOME', 'RUSTUP_TOOLCHAIN', 'CARGO_HOME', 'HOME', 'XDG_CACHE_HOME']) {
+      if (process.env[key] !== undefined) env[key] = process.env[key];
+    }
+    const run = spawnSync('timeout', ['--signal=TERM', '--kill-after=5', '120s', 'just', 'model-write'], {
       cwd: stage,
-      timeout: 120000,
+      env,
+      timeout: 130000,
+      killSignal: 'SIGKILL',
       maxBuffer: 16 * 1024 * 1024,
     });
     if (run.error) throw run.error;
-    if (run.status !== 0) throw new Error('model-write failed: ' + String(run.stderr));
+    if (run.status !== 0) throw new Error('model-write failed: exit ' + run.status);
     if (!before.equals(readFileSync(join(stage, 'CONFORMANCE.md')))) {
       throw new Error('CONFORMANCE.md is stale after isolated regeneration');
     }

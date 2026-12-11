@@ -15,6 +15,7 @@ product-check:
     cargo run -q -p xtask -- check-model
     cargo run -q -p xtask -- audit-bootstrap
     prismpm lock check
+    bash bootstrap/check-sdk-update-paths.test.sh
     node --test bootstrap/check-project.test.mjs
     node bootstrap/check-project.mjs
 

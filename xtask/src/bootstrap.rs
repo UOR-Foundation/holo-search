@@ -107,7 +107,10 @@ fn sdk_update_preserves_project_content(source: &str) -> bool {
         && source.contains("prismpm lock check && node bootstrap/check-project.mjs")
         && source.contains("git diff --check")
         && source.contains("git apply --check")
-        && source.contains("bootstrap/check-sdk-update-paths.sh")
+        && source
+            .matches("git show HEAD:bootstrap/check-sdk-update-paths.sh | bash")
+            .count()
+            == 3
         && !source.contains(".template-policy")
         && !source.contains("repository: UOR-Foundation/template")
         && !source.contains("template check")
@@ -319,7 +322,11 @@ pub fn audit(root: &Path) -> Result<(), Fail> {
         .filter(|value| immutable_image(value))
         .ok_or("prismpm.lock does not select an immutable lowercase SDK manifest digest")?;
     audit_sdk_inventory(&lock)?;
-    for retired in ["template.lock", "template-contract.json", ".github/workflows/template-update.yml"] {
+    for retired in [
+        "template.lock",
+        "template-contract.json",
+        ".github/workflows/template-update.yml",
+    ] {
         if root.join(retired).exists() {
             return Err(format!("retired governance input reintroduced: {retired}").into());
         }
@@ -390,7 +397,9 @@ pub fn audit(root: &Path) -> Result<(), Fail> {
         }
     }
     if !sdk_update_preserves_project_content(&read(root, ".github/workflows/sdk-update.yml")?) {
-        return Err("SDK update must use the local reviewed renderer and preserve project inputs".into());
+        return Err(
+            "SDK update must use the local reviewed renderer and preserve project inputs".into(),
+        );
     }
 
     let reusable = read(root, ".github/workflows/prismpm.yml")?;

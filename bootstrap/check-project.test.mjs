@@ -13,6 +13,13 @@ test('isolated regeneration rejects drift, writer failure and symlink, preservin
   writeFileSync(evidence, 'original\n');
   writeFileSync(recipe, 'model-write:\n    @true\n');
   verifyRegeneration(root);
+  process.env.HOLO_SEARCH_GATE_PRIVATE_TEST = 'not passed to child';
+  try {
+    writeFileSync(recipe, 'model-write:\n    @test -z "$HOLO_SEARCH_GATE_PRIVATE_TEST"\n');
+    verifyRegeneration(root);
+  } finally {
+    delete process.env.HOLO_SEARCH_GATE_PRIVATE_TEST;
+  }
   writeFileSync(recipe, "model-write:\n    @printf 'changed\\n' > CONFORMANCE.md\n");
   assert.throws(() => verifyRegeneration(root), /stale after isolated regeneration/);
   assert.equal(readFileSync(evidence, 'utf8'), 'original\n');
