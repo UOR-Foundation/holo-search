@@ -105,8 +105,9 @@ fails until the page is rebuilt without it.
 A working prototype. The model and local proof results described above are
 recorded evidence; current public attestation and live browser behavior need
 separate verification. The repository now selects an immutable PrismPM 0.3.0
-development SDK candidate in [`prismpm.lock`](prismpm.lock), with the template
-policy binding in [`template.lock`](template.lock). Its acceptance entrypoint
+development SDK candidate in [`prismpm.lock`](prismpm.lock). The superseded
+universal Template policy lock has been retired; repository governance is
+explained in [GOVERNANCE.md](GOVERNANCE.md). Its acceptance entrypoint
 is `just vv` inside that SDK, as defined in [`Justfile`](Justfile) and
 [VERIFICATION.md](VERIFICATION.md). Passing the repository gate does not by
 itself establish production release, live browser acceptance, or proof of
