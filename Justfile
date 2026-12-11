@@ -3,20 +3,20 @@
 default: vv
 
 # The whole gate.
-vv: template-check fmt-check model lint test features bdd deny
+vv: product-check fmt-check model lint test features bdd deny
     @echo "vv: the acceptance gate passed"
 
 # R1, R4, R5 --- the repository gates, each falsifiable.
 model:
     cargo run -q -p xtask -- validate
 
-# The hand-reviewed trust root is checked independently of generated project
-# content. PrismPM then validates the canonical contract and both locks.
-template-check:
+# Retain independent model regeneration and the product trust-root checks.
+product-check:
     cargo run -q -p xtask -- check-model
     cargo run -q -p xtask -- audit-bootstrap
-    prismpm template check
     prismpm lock check
+    node --test bootstrap/check-project.test.mjs
+    node bootstrap/check-project.mjs
 
 # Regenerate everything the model owns: CONFORMANCE.md.
 model-write:
